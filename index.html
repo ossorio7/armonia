@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Armonía - Entrenamiento Auditivo</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --playing: #d97706;
+      --playing-hover: #b45309;
+      --success: #16a34a;
+      --success-bg: #dcfce7;
+      --error: #dc2626;
+      --error-bg: #fee2e2;
+      --border: #e2e8f0;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+    }
+
+    .app-container {
+      background: var(--card);
+      width: 100%;
+      max-width: 480px;
+      border-radius: 16px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.06);
+      padding: 24px;
+      border: 1px solid var(--border);
+    }
+
+    .view {
+      display: none;
+    }
+
+    .view.active {
+      display: block;
+    }
+
+    /* Página de inicio */
+    .home-header {
+      text-align: center;
+      margin-bottom: 24px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .home-title {
+      font-size: 1.4rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .home-subtitle {
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+
+    .mode-cards {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .mode-card {
+      width: 100%;
+      text-align: left;
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .mode-card:hover {
+      border-color: var(--primary);
+      background-color: #f8fafc;
+      transform: translateY(-1px);
+    }
+
+    .mode-card-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .mode-card-desc {
+      font-size: 0.88rem;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    /* Cabeceras de vistas internas */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 20px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .back-btn {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 6px 11px;
+      border-radius: 20px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .back-btn:hover {
+      border-color: var(--muted);
+      background-color: #e2e8f0;
+    }
+
+    h1 {
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    /* Modo Entrenamiento Auditivo */
+    .train-intro {
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+
+    .cadence-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .cadence-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #fafafa;
+    }
+
+    .cadence-item.playing-row {
+      border-color: var(--playing);
+      background-color: #fffbeb;
+    }
+
+    .cadence-name {
+      font-size: 0.96rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .cadence-btn {
+      background-color: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 20px;
+      padding: 8px 14px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+      transition: background-color 0.2s, transform 0.1s;
+    }
+
+    .cadence-btn:hover {
+      background-color: var(--primary-hover);
+    }
+
+    .cadence-btn.playing {
+      background-color: var(--playing);
+    }
+
+    .cadence-btn.playing:hover {
+      background-color: var(--playing-hover);
+    }
+
+    .cadence-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* Modo Pon a prueba tu oído (idéntico al anterior) */
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .score-badge {
+      background: var(--bg);
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .reset-btn {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .reset-btn:hover {
+      color: var(--text);
+      border-color: var(--muted);
+      background-color: var(--bg);
+    }
+
+    .audio-section {
+      text-align: center;
+      margin-bottom: 22px;
+    }
+
+    .play-btn {
+      background-color: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 50px;
+      padding: 14px 28px;
+      font-size: 1.05rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      transition: transform 0.1s, background-color 0.2s;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+    }
+
+    .play-btn:hover {
+      background-color: var(--primary-hover);
+    }
+
+    .play-btn.playing {
+      background-color: var(--playing);
+      box-shadow: 0 4px 12px rgba(217, 119, 6, 0.25);
+    }
+
+    .play-btn.playing:hover {
+      background-color: var(--playing-hover);
+    }
+
+    .play-btn:active {
+      transform: scale(0.97);
+    }
+
+    .hint-text {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+
+    .options-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .option-btn {
+      width: 100%;
+      padding: 13px 16px;
+      text-align: left;
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      font-size: 0.98rem;
+      font-weight: 500;
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      border-color: var(--primary);
+      background-color: #f8fafc;
+    }
+
+    .option-btn:disabled {
+      cursor: default;
+    }
+
+    .option-btn.correct {
+      border-color: var(--success);
+      background-color: var(--success-bg);
+      color: #14532d;
+      font-weight: 700;
+    }
+
+    .option-btn.wrong {
+      border-color: var(--error);
+      background-color: var(--error-bg);
+      color: #7f1d1d;
+    }
+
+    .feedback-panel {
+      display: none;
+      padding: 16px;
+      border-radius: 12px;
+      margin-top: 14px;
+      text-align: center;
+    }
+
+    .feedback-panel.visible {
+      display: block;
+    }
+
+    .feedback-panel.success {
+      background-color: var(--success-bg);
+      color: #14532d;
+    }
+
+    .feedback-panel.error {
+      background-color: var(--error-bg);
+      color: #7f1d1d;
+    }
+
+    .feedback-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .reveal-text {
+      font-size: 0.95rem;
+      margin-bottom: 12px;
+      font-weight: 600;
+    }
+
+    .action-buttons {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+
+    .btn-action {
+      padding: 10px 18px;
+      border-radius: 8px;
+      border: none;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+
+    .btn-action:hover {
+      opacity: 0.9;
+    }
+
+    .btn-next {
+      background-color: var(--text);
+      color: white;
+    }
+
+    .btn-reveal {
+      background-color: white;
+      color: var(--error);
+      border: 1px solid var(--error);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-container">
+
+    <!-- PÁGINA DE INICIO -->
+    <section class="view active" id="homeView">
+      <div class="home-header">
+        <div class="home-title">Entrenamiento de Armonía</div>
+        <p class="home-subtitle">Elige cómo quieres practicar hoy</p>
+      </div>
+
+      <div class="mode-cards">
+        <button class="mode-card" type="button" onclick="openView('trainView')">
+          <div class="mode-card-title">
+            <span>Entrenamiento auditivo</span>
+            <span>→</span>
+          </div>
+          <p class="mode-card-desc">
+            Escucha todas las cadencias disponibles cuando quieras para familiarizarte con su sonido.
+          </p>
+        </button>
+
+        <button class="mode-card" type="button" onclick="openView('quizView')">
+          <div class="mode-card-title">
+            <span>Pon a prueba tu oído</span>
+            <span>→</span>
+          </div>
+          <p class="mode-card-desc">
+            Identifica qué cadencia suena al azar entre las 7 opciones y suma aciertos.
+          </p>
+        </button>
+      </div>
+    </section>
+
+    <!-- VISTA 1: ENTRENAMIENTO AUDITIVO -->
+    <section class="view" id="trainView">
+      <header>
+        <div class="header-left">
+          <button class="back-btn" type="button" onclick="openView('homeView')">← Inicio</button>
+          <h1>Entrenamiento auditivo</h1>
+        </div>
+      </header>
+
+      <p class="train-intro">Pulsa en cada cadencia para escucharla o detenerla.</p>
+      <div class="cadence-list" id="cadenceListContainer"></div>
+    </section>
+
+    <!-- VISTA 2: PON A PRUEBA TU OÍDO -->
+    <section class="view" id="quizView">
+      <header>
+        <div class="header-left">
+          <button class="back-btn" type="button" onclick="openView('homeView')">← Inicio</button>
+          <h1>Identifica la Cadencia</h1>
+        </div>
+        <div class="header-controls">
+          <div class="score-badge" id="scoreDisplay">Aciertos: 0 / 0</div>
+          <button class="reset-btn" type="button" onclick="resetGame()">Reiniciar</button>
+        </div>
+      </header>
+
+      <div class="audio-section">
+        <button class="play-btn" id="playBtn" type="button" onclick="toggleAudio()">
+          <span id="playIcon">▶</span> <span id="playLabel">Escuchar audio</span>
+        </button>
+        <p class="hint-text" id="audioHint">Pulsa para reproducir o detener el audio</p>
+      </div>
+
+      <div class="options-grid" id="optionsContainer"></div>
+
+      <div class="feedback-panel" id="feedbackPanel">
+        <div class="feedback-title" id="feedbackTitle"></div>
+        <div class="reveal-text" id="revealText"></div>
+        <div class="action-buttons">
+          <button class="btn-action btn-reveal" id="revealBtn" type="button" onclick="revealAnswer()">
+            Saber la respuesta correcta
+          </button>
+          <button class="btn-action btn-next" id="nextBtn" type="button" onclick="nextQuestion()">
+            Siguiente →
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    const ITEMS = [
+      { id: 1, label: "I - V - I",            file: "audios/audio1.mp3" },
+      { id: 2, label: "i - V - i",            file: "audios/audio2.mp3" },
+      { id: 3, label: "I - II6 - V - I",  file: "audios/audio3.mp3" },
+      { id: 4, label: "i - ii6 - V - i",  file: "audios/audio4.mp3" },
+      { id: 5, label: "I - IV - V - I",    file: "audios/audio5.mp3" },
+      { id: 6, label: "i - iv - i",         file: "audios/audio6.mp3" },
+      { id: 7, label: "I - IV - I",           file: "audios/audio7.mp3" }
+    ];
+
+    // Estado compartido de reproducción para evitar solapamientos
+    let sharedAudioObj = null;
+    let activeSource = null; // { mode: 'train' | 'quiz', id: number | null }
+
+    function stopSharedAudio(resetPosition = true) {
+      if (sharedAudioObj) {
+        sharedAudioObj.pause();
+        if (resetPosition) {
+          sharedAudioObj.currentTime = 0;
+        }
+      }
+      activeSource = null;
+      setPlayButtonState(false);
+      updateTrainButtonsUI();
+    }
+
+    function openView(viewId) {
+      stopSharedAudio(true);
+      document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
+      document.getElementById(viewId).classList.add("active");
+    }
+
+    /* =========================================================================
+       LÓGICA DE ENTRENAMIENTO AUDITIVO
+       ========================================================================= */
+    function renderTrainList() {
+      const container = document.getElementById("cadenceListContainer");
+      container.innerHTML = "";
+
+      ITEMS.forEach((item) => {
+        const row = document.createElement("div");
+        row.className = "cadence-item";
+        row.id = `train-row-${item.id}`;
+
+        const nameSpan = document.createElement("span");
+        nameSpan.className = "cadence-name";
+        nameSpan.textContent = item.label;
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "cadence-btn";
+        btn.id = `train-btn-${item.id}`;
+        btn.innerHTML = `<span class="c-icon">▶</span> <span class="c-label">Escuchar</span>`;
+        btn.onclick = () => toggleTrainAudio(item);
+
+        row.appendChild(nameSpan);
+        row.appendChild(btn);
+        container.appendChild(row);
+      });
+    }
+
+    function updateTrainButtonsUI() {
+      ITEMS.forEach((item) => {
+        const row = document.getElementById(`train-row-${item.id}`);
+        const btn = document.getElementById(`train-btn-${item.id}`);
+        if (!row || !btn) return;
+
+        const isPlayingThis =
+          activeSource &&
+          activeSource.mode === "train" &&
+          activeSource.id === item.id &&
+          sharedAudioObj &&
+          !sharedAudioObj.paused &&
+          !sharedAudioObj.ended;
+
+        row.classList.toggle("playing-row", Boolean(isPlayingThis));
+        btn.classList.toggle("playing", Boolean(isPlayingThis));
+        btn.querySelector(".c-icon").textContent = isPlayingThis ? "⏹" : "▶";
+        btn.querySelector(".c-label").textContent = isPlayingThis ? "Detener" : "Escuchar";
+      });
+    }
+
+    function toggleTrainAudio(item) {
+      const isPlayingThis =
+        activeSource &&
+        activeSource.mode === "train" &&
+        activeSource.id === item.id &&
+        sharedAudioObj &&
+        !sharedAudioObj.paused &&
+        !sharedAudioObj.ended;
+
+      if (isPlayingThis) {
+        stopSharedAudio(true);
+        return;
+      }
+
+      stopSharedAudio(true);
+      sharedAudioObj = new Audio(item.file);
+      activeSource = { mode: "train", id: item.id };
+
+      sharedAudioObj.addEventListener("ended", () => {
+        sharedAudioObj.currentTime = 0;
+        activeSource = null;
+        updateTrainButtonsUI();
+      });
+
+      sharedAudioObj.addEventListener("error", () => {
+        activeSource = null;
+        updateTrainButtonsUI();
+      });
+
+      sharedAudioObj.play().then(() => {
+        updateTrainButtonsUI();
+      }).catch((err) => {
+        console.error("Error al reproducir el audio:", err);
+        activeSource = null;
+        updateTrainButtonsUI();
+      });
+    }
+
+    /* =========================================================================
+       LÓGICA DE PON A PRUEBA TU OÍDO (MANTENIDA IGUAL)
+       ========================================================================= */
+    let currentItem = null;
+    let lastItemId = null;
+    let answered = false;
+    let hits = 0;
+    let attempts = 0;
+
+    function setPlayButtonState(isPlaying) {
+      const btn = document.getElementById("playBtn");
+      const icon = document.getElementById("playIcon");
+      const label = document.getElementById("playLabel");
+      if (!btn || !icon || !label) return;
+
+      if (isPlaying) {
+        btn.classList.add("playing");
+        icon.textContent = "⏹";
+        label.textContent = "Detener audio";
+      } else {
+        btn.classList.remove("playing");
+        icon.textContent = "▶";
+        label.textContent = "Escuchar audio";
+      }
+    }
+
+    function renderOptions() {
+      const container = document.getElementById("optionsContainer");
+      container.innerHTML = "";
+
+      ITEMS.forEach((item) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "option-btn";
+        btn.textContent = item.label;
+        btn.dataset.id = item.id;
+        btn.onclick = () => checkAnswer(item.id, btn);
+        container.appendChild(btn);
+      });
+    }
+
+    function pickRandomAudio() {
+      const candidates = ITEMS.filter((i) => i.id !== lastItemId);
+      const randomIndex = Math.floor(Math.random() * candidates.length);
+      currentItem = candidates[randomIndex];
+      lastItemId = currentItem.id;
+      setPlayButtonState(false);
+    }
+
+    function playCurrentAudio() {
+      if (!currentItem) return;
+
+      const isSameQuizAudio =
+        activeSource &&
+        activeSource.mode === "quiz" &&
+        activeSource.id === currentItem.id &&
+        sharedAudioObj;
+
+      if (!isSameQuizAudio) {
+        stopSharedAudio(true);
+        sharedAudioObj = new Audio(currentItem.file);
+        activeSource = { mode: "quiz", id: currentItem.id };
+
+        sharedAudioObj.addEventListener("ended", () => {
+          sharedAudioObj.currentTime = 0;
+          setPlayButtonState(false);
+        });
+        sharedAudioObj.addEventListener("error", () => {
+          setPlayButtonState(false);
+        });
+      } else {
+        activeSource = { mode: "quiz", id: currentItem.id };
+      }
+
+      sharedAudioObj.play().then(() => {
+        setPlayButtonState(true);
+      }).catch((err) => {
+        console.error("Error al reproducir el audio:", err);
+        setPlayButtonState(false);
+      });
+    }
+
+    function toggleAudio() {
+      if (!currentItem) return;
+
+      if (sharedAudioObj && !sharedAudioObj.paused && !sharedAudioObj.ended) {
+        stopSharedAudio(true);
+      } else {
+        playCurrentAudio();
+      }
+    }
+
+    function checkAnswer(selectedId, clickedBtn) {
+      if (answered) return;
+      answered = true;
+      attempts++;
+
+      document.querySelectorAll(".option-btn").forEach((btn) => (btn.disabled = true));
+
+      const panel = document.getElementById("feedbackPanel");
+      const title = document.getElementById("feedbackTitle");
+      const revealText = document.getElementById("revealText");
+      const revealBtn = document.getElementById("revealBtn");
+
+      revealText.textContent = "";
+      panel.classList.remove("success", "error");
+      panel.classList.add("visible");
+
+      if (selectedId === currentItem.id) {
+        hits++;
+        clickedBtn.classList.add("correct");
+        panel.classList.add("success");
+        title.textContent = "¡Acierto!";
+        revealBtn.style.display = "none";
+      } else {
+        clickedBtn.classList.add("wrong");
+        panel.classList.add("error");
+        title.textContent = "Fallo";
+        revealBtn.style.display = "inline-block";
+      }
+
+      document.getElementById("scoreDisplay").textContent = `Aciertos: ${hits} / ${attempts}`;
+    }
+
+    function revealAnswer() {
+      const revealText = document.getElementById("revealText");
+      const revealBtn = document.getElementById("revealBtn");
+      revealText.textContent = `La respuesta correcta es: ${currentItem.label}`;
+      revealBtn.style.display = "none";
+
+      document.querySelectorAll(".option-btn").forEach((btn) => {
+        if (Number(btn.dataset.id) === currentItem.id) {
+          btn.classList.add("correct");
+        }
+      });
+    }
+
+    function nextQuestion() {
+      answered = false;
+      stopSharedAudio(true);
+      document.getElementById("feedbackPanel").classList.remove("visible");
+
+      document.querySelectorAll(".option-btn").forEach((btn) => {
+        btn.disabled = false;
+        btn.classList.remove("correct", "wrong");
+      });
+
+      pickRandomAudio();
+      playCurrentAudio();
+    }
+
+    function resetGame() {
+      stopSharedAudio(true);
+
+      hits = 0;
+      attempts = 0;
+      answered = false;
+      lastItemId = null;
+
+      document.getElementById("scoreDisplay").textContent = "Aciertos: 0 / 0";
+      document.getElementById("feedbackPanel").classList.remove("visible", "success", "error");
+      document.getElementById("feedbackTitle").textContent = "";
+      document.getElementById("revealText").textContent = "";
+
+      document.querySelectorAll(".option-btn").forEach((btn) => {
+        btn.disabled = false;
+        btn.classList.remove("correct", "wrong");
+      });
+
+      pickRandomAudio();
+    }
+
+    renderTrainList();
+    renderOptions();
+    pickRandomAudio();
+  </script>
+</body>
+</html>
